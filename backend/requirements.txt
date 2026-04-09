@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-chess
+pydantic
+anthropic
+openai
+python-dotenv
+httpx

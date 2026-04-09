@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game Visualizer</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Chess Game Visualizer</h1>
+
+        <!-- New Game Section -->
+        <div id="newGameSection" class="section">
+            <h2>Create New Game</h2>
+            <div class="form-group">
+                <label for="whitePlayer">White Player:</label>
+                <input type="text" id="whitePlayer" placeholder="Enter white player name" value="Human">
+            </div>
+            <div class="form-group">
+                <label for="whiteType">White Player Type:</label>
+                <select id="whiteType">
+                    <option value="human" selected>Human</option>
+                    <option value="claude">Claude AI</option>
+                    <option value="groq-qwen">Qwen QwQ (Groq)</option>
+                    <option value="deepseek">DeepSeek AI (Local)</option>
+                    <option value="gemma3">Gemma3 AI (Local)</option>
+                    <option value="phi4">Phi4 Mini AI (Local)</option>
+                    <option value="gpt">GPT-4o (OpenAI)</option>
+                    <option value="groq">Groq GPT-OSS 120B (Free)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="blackPlayer">Black Player:</label>
+                <input type="text" id="blackPlayer" placeholder="Enter black player name" value="Human">
+            </div>
+            <div class="form-group">
+                <label for="blackType">Black Player Type:</label>
+                <select id="blackType">
+                    <option value="human" selected>Human</option>
+                    <option value="claude">Claude AI</option>
+                    <option value="groq-qwen">Qwen QwQ (Groq)</option>
+                    <option value="deepseek">DeepSeek AI (Local)</option>
+                    <option value="gemma3">Gemma3 AI (Local)</option>
+                    <option value="phi4">Phi4 Mini AI (Local)</option>
+                    <option value="gpt">GPT-4o (OpenAI)</option>
+                    <option value="groq">Groq GPT-OSS 120B (Free)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="moveDelay">Move Delay (seconds):</label>
+                <input type="number" id="moveDelay" min="0.5" max="10" step="0.5" value="2">
+            </div>
+            <button onclick="createNewGame()" class="btn btn-primary">Create Game</button>
+        </div>
+
+        <!-- Game Section -->
+        <div id="gameSection" class="section" style="display: none;">
+            <div class="game-info">
+                <div class="players-info">
+                    <div class="player">
+                        <span class="player-label">White:</span>
+                        <span id="whitePlayerName" class="player-name"></span>
+                    </div>
+                    <div class="player">
+                        <span class="player-label">Black:</span>
+                        <span id="blackPlayerName" class="player-name"></span>
+                    </div>
+                </div>
+                <div class="game-status">
+                    <div class="status-item">
+                        <span class="status-label">Turn:</span>
+                        <span id="currentTurn" class="status-value"></span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Status:</span>
+                        <span id="gameStatus" class="status-value"></span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Game ID:</span>
+                        <span id="gameId" class="status-value"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="boardContainer">
+                <div id="board" class="board"></div>
+            </div>
+
+            <div class="ai-controls">
+                <button onclick="startAutoPlay()" id="autoPlayBtn" class="btn btn-primary">Start Auto-Play</button>
+                <button onclick="stopAutoPlay()" id="stopAutoPlayBtn" class="btn btn-warning" style="display: none;">Stop Auto-Play</button>
+                <button onclick="makeAIMove()" id="aiMoveBtn" class="btn btn-info">Next AI Move</button>
+            </div>
+
+            <div class="move-input">
+                <input type="text" id="moveInput" placeholder="Enter move (e.g., e4, Nf3, O-O)">
+                <button onclick="makeMove()" class="btn btn-success">Make Move</button>
+                <button onclick="showLegalMoves()" class="btn btn-info">Show Legal Moves</button>
+            </div>
+
+            <div id="aiReasoning" class="ai-reasoning" style="display: none;">
+                <h3>AI Reasoning</h3>
+                <div class="reasoning-content">
+                    <div class="reasoning-player" id="reasoningPlayer"></div>
+                    <div class="reasoning-move" id="reasoningMove"></div>
+                    <div id="thinkingSection" class="thinking-section" style="display: none;">
+                        <div class="thinking-header" onclick="toggleThinking()">
+                            <span class="thinking-label">Extended Thinking</span>
+                            <span id="thinkingToggle" class="thinking-toggle">Show</span>
+                        </div>
+                        <div id="thinkingContent" class="thinking-content" style="display: none;">
+                            <pre id="thinkingText"></pre>
+                        </div>
+                    </div>
+                    <div class="reasoning-text" id="reasoningText"></div>
+                </div>
+            </div>
+
+            <div id="legalMoves" class="legal-moves" style="display: none;">
+                <h3>Legal Moves:</h3>
+                <div id="legalMovesList"></div>
+            </div>
+
+            <div class="moves-history">
+                <h3>Moves History</h3>
+                <div id="movesHistory"></div>
+            </div>
+
+            <div class="game-controls">
+                <button onclick="resetGame()" class="btn btn-secondary">New Game</button>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
