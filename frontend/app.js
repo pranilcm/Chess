@@ -297,8 +297,18 @@ function updateGameState(data) {
 }
 
 // Reset game
-function resetGame() {
+async function resetGame() {
     stopAutoPlay();
+
+    // Delete the game on the backend before clearing local state
+    const gameIdToDelete = currentGameId;
+    if (gameIdToDelete) {
+        try {
+            await fetch(`${API_URL}/game/${gameIdToDelete}`, { method: 'DELETE' });
+        } catch (_) {
+            // Best-effort: ignore network errors during cleanup
+        }
+    }
 
     currentGameId = null;
     board = null;
