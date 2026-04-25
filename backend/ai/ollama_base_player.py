@@ -1,9 +1,13 @@
+import logging
+import random
+import re
 from typing import Tuple, List, Optional
 import os
-import re
 import chess
 import httpx
 from .base_player import AIPlayer
+
+logger = logging.getLogger(__name__)
 
 
 class OllamaBasePlayer(AIPlayer):
@@ -24,25 +28,7 @@ class OllamaBasePlayer(AIPlayer):
         """Get move from Ollama"""
         legal_moves = self._get_legal_moves(board)
         game_context = self._format_game_context(board, game_history, legal_moves)
-
-        prompt = f"""You are playing chess as {'White' if board.turn else 'Black'}.
-Analyze the current position and choose your next move.
-
-{game_context}
-
-IMPORTANT: You must respond with EXACTLY this format:
-MOVE: [your move in standard algebraic notation]
-REASONING: [your strategic analysis and explanation]
-
-Your move MUST be one of the legal moves listed above. Use standard algebraic notation (e.g., e4, Nf3, O-O, Qxe5).
-
-Consider:
-1. Tactical opportunities (checks, captures, threats)
-2. Positional advantages (control of center, piece development, king safety)
-3. Strategic plans (pawn structure, piece coordination)
-4. Opponent's threats and your defensive needs
-
-Choose the strongest move and explain your reasoning."""
+        prompt = self._build_prompt(board, game_context)
 
         try:
             async with httpx.AsyncClient(timeout=180.0) as client:
@@ -67,10 +53,10 @@ Choose the strongest move and explain your reasoning."""
             return move, reasoning, thinking_text
 
         except Exception as e:
+            logger.warning("Error communicating with Ollama API: %s", str(e), exc_info=True)
             # Fallback to a random legal move if API fails
-            import random
             move = random.choice(legal_moves)
-            reasoning = f"Error communicating with Ollama API: {str(e)}. Chose random legal move."
+            reasoning = f"[FALLBACK] Error communicating with Ollama API. Chose random legal move."
             return move, reasoning, None
 
     async def _request_move_data(self, client: httpx.AsyncClient, prompt: str) -> dict:
@@ -121,39 +107,3 @@ Choose the strongest move and explain your reasoning."""
             clean = re.sub(r'<think>.*?</think>', '', response, flags=re.DOTALL).strip()
             return thinking, clean
         return None, response
-
-    def _parse_response(self, response: str, legal_moves: List[str]) -> Tuple[str, str]:
-        """Parse Ollama's response to extract move and reasoning"""
-        lines = response.strip().split('\n')
-        move = None
-        reasoning = ""
-
-        for line in lines:
-            if line.startswith("MOVE:"):
-                move_candidate = line.replace("MOVE:", "").strip()
-                # Validate the move
-                if move_candidate in legal_moves:
-                    move = move_candidate
-            elif line.startswith("REASONING:"):
-                reasoning = line.replace("REASONING:", "").strip()
-            elif reasoning and not line.startswith("MOVE:"):
-                # Continue reasoning from previous lines
-                reasoning += " " + line.strip()
-
-        # If move not found or invalid, try to extract any legal move from the response
-        if not move:
-            for legal_move in legal_moves:
-                if re.search(r'\b' + re.escape(legal_move) + r'\b', response):
-                    move = legal_move
-                    break
-
-        # Last resort: pick first legal move
-        if not move:
-            import random
-            move = random.choice(legal_moves)
-            reasoning = f"Could not parse move from response. Chose random move. Original response: {response[:100]}"
-
-        if not reasoning:
-            reasoning = "Strategic move based on position evaluation."
-
-        return move, reasoning
